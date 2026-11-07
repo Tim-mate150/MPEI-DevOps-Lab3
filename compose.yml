@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # База данных PostgreSQL с PostGIS
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: moscow_events_db
+    environment:
+      POSTGRES_DB: moscow_events_db
+      POSTGRES_USER: moscow_user
+      POSTGRES_PASSWORD: moscow_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moscow_user -d moscow_events_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - moscow_network
+
+  # Бекенд API
+  backend:
+    image: ghcr.io/nelkor/moscow-events:latest
+    container_name: moscow_events_backend
+    environment:
+      PG_HOST: db
+      PG_PORT: 5432
+      PG_DB_NAME: moscow_events_db
+      PG_USER_NAME: moscow_user
+      PG_USER_PASSWORD: moscow_password
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - moscow_network
+
+  # Фронтенд на Nginx
+  frontend:
+    build: ./frontend
+    container_name: moscow_events_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - moscow_network
+
+volumes:
+  pgdata:
+
+networks:
+  moscow_network:
+    driver: bridge
