@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бронирование билетов - Московские события</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #2d3748;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #718096;
+            font-size: 1.1em;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-cancel {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+
+        .btn-cancel:hover {
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .reservation-item {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .reservation-item:hover {
+            border-color: #667eea;
+        }
+
+        .reservation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .reservation-title {
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 1.1em;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-confirmed {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-cancelled {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .reservation-detail {
+            color: #4a5568;
+            font-size: 0.95em;
+            margin: 5px 0;
+        }
+
+        .reservation-meta {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.9em;
+            color: #718096;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        .spinner {
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        .event-info {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .event-info h3 {
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .event-detail {
+            color: #4a5568;
+            margin: 5px 0;
+            font-size: 0.95em;
+        }
+
+        .price-tag {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .available-tickets {
+            color: #38a169;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1> Московские события</h1>
+            <p class="subtitle">Система бронирования билетов</p>
+        </header>
+
+        <div class="grid">
+            <!-- Форма бронирования -->
+            <div class="card">
+                <h2> Новое бронирование</h2>
+                <div id="bookingAlert"></div>
+
+                <div class="form-group">
+                    <label for="eventSelect">Выберите событие:</label>
+                    <select id="eventSelect">
+                        <option value="">Загрузка событий...</option>
+                    </select>
+                </div>
+
+                <div id="eventInfo" style="display: none;">
+                    <div class="event-info">
+                        <h3 id="eventTitle"></h3>
+                        <div class="event-detail" id="eventDate"></div>
+                        <div class="event-detail" id="eventVenue"></div>
+                        <div class="price-tag" id="eventPrice"></div>
+                        <div class="available-tickets" id="eventAvailable"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="ticketCount">Количество билетов:</label>
+                    <input type="number" id="ticketCount" min="1" max="10" value="1">
+                </div>
+
+                <button id="bookBtn" onclick="bookTickets()" disabled>
+                    Забронировать
+                </button>
+            </div>
+
+            <!-- Список бронирований -->
+            <div class="card">
+                <h2>📋 Мои бронирования</h2>
+                <div id="reservationsList">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Загрузка бронирований...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        let events = [];
+        let reservations = [];
+        let selectedEvent = null;
+
+        // Загрузка данных при старте
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadEvents();
+            await loadReservations();
+
+            // Автообновление каждые 30 секунд
+            setInterval(async () => {
+                await loadReservations();
+            }, 30000);
+        });
+
+        // Загрузка списка событий
+        async function loadEvents() {
+            try {
+                const response = await fetch(`${API_BASE}/events/nearby?latitude=55.7558&longitude=37.6173&radius_m=50000&page_size=50`);
+                if (!response.ok) throw new Error('Ошибка загрузки событий');
+
+                const data = await response.json();
+                events = data.data || [];
+
+                const select = document.getElementById('eventSelect');
+                if (events.length === 0) {
+                    select.innerHTML = '<option value="">Нет доступных событий</option>';
+                    showAlert('bookingAlert', 'На данный момент нет доступных событий для бронирования', 'info');
+                } else {
+                    select.innerHTML = '<option value="">-- Выберите событие --</option>' +
+                        events.map(event => `
+                            <option value="${event.id}">
+                                ${event.title} (${formatDate(event.starts_at)})
+                            </option>
+                        `).join('');
+                }
+
+                select.addEventListener('change', onEventSelect);
+            } catch (error) {
+                console.error('Error loading events:', error);
+                showAlert('bookingAlert', 'Не удалось загрузить список событий', 'error');
+            }
+        }
+
+        // Обработчик выбора события
+        function onEventSelect() {
+            const select = document.getElementById('eventSelect');
+            const eventId = select.value;
+
+            if (!eventId) {
+                document.getElementById('eventInfo').style.display = 'none';
+                document.getElementById('bookBtn').disabled = true;
+                selectedEvent = null;
+                return;
+            }
+
+            selectedEvent = events.find(e => e.id === eventId);
+            if (selectedEvent) {
+                document.getElementById('eventTitle').textContent = selectedEvent.title;
+                document.getElementById('eventDate').textContent = `📅 ${formatDate(selectedEvent.starts_at)} - ${formatDate(selectedEvent.ends_at)}`;
+                document.getElementById('eventVenue').textContent = `📍 ${selectedEvent.venue?.name || 'Не указано'}`;
+                document.getElementById('eventPrice').textContent = `💰 ${selectedEvent.price_rub} ₽/билет`;
+                document.getElementById('eventAvailable').textContent = `Доступно билетов: ${selectedEvent.available_tickets || selectedEvent.ticket_quota}`;
+
+                document.getElementById('eventInfo').style.display = 'block';
+                document.getElementById('bookBtn').disabled = false;
+
+                // Установка максимального количества билетов
+                const maxTickets = Math.min(selectedEvent.available_tickets || selectedEvent.ticket_quota, 10);
+                const ticketInput = document.getElementById('ticketCount');
+                ticketInput.max = maxTickets;
+                if (parseInt(ticketInput.value) > maxTickets) {
+                    ticketInput.value = 1;
+                }
+            }
+        }
+
+        // Бронирование билетов
+        async function bookTickets() {
+            if (!selectedEvent) {
+                showAlert('bookingAlert', 'Пожалуйста, выберите событие', 'error');
+                return;
+            }
+
+            const quantity = parseInt(document.getElementById('ticketCount').value);
+            if (quantity < 1) {
+                showAlert('bookingAlert', 'Количество билетов должно быть больше 0', 'error');
+                return;
+            }
+
+            if (quantity > (selectedEvent.available_tickets || selectedEvent.ticket_quota)) {
+                showAlert('bookingAlert', 'Недостаточно доступных билетов', 'error');
+                return;
+            }
+
+            const bookBtn = document.getElementById('bookBtn');
+            bookBtn.disabled = true;
+            bookBtn.textContent = 'Бронирование...';
+
+            try {
+                // Генерация уникального ключа идемпотентности
+                const idempotencyKey = crypto.randomUUID();
+
+                const response = await fetch(`${API_BASE}/reservations`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Idempotency-Key': idempotencyKey
+                    },
+                    body: JSON.stringify({
+                        event_id: selectedEvent.id,
+                        quantity: quantity
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'Ошибка бронирования');
+                }
+
+                const reservation = await response.json();
+                showAlert('bookingAlert',
+                    `✅ Успешно забронировано ${quantity} билет(а) на сумму ${reservation.total_price_rub} ₽`,
+                    'success'
+                );
+
+                // Обновление списка бронирований
+                await loadReservations();
+
+                // Сброс формы
+                document.getElementById('ticketCount').value = 1;
+                document.getElementById('eventSelect').value = '';
+                document.getElementById('eventInfo').style.display = 'none';
+                document.getElementById('bookBtn').disabled = true;
+                selectedEvent = null;
+
+                // Перезагрузка событий для обновления доступности
+                await loadEvents();
+
+            } catch (error) {
+                console.error('Booking error:', error);
+                showAlert('bookingAlert', `Ошибка: ${error.message}`, 'error');
+            } finally {
+                bookBtn.disabled = false;
+                bookBtn.textContent = 'Забронировать';
+            }
+        }
+
+        // Загрузка списка бронирований
+        async function loadReservations() {
+            try {
+                const response = await fetch(`${API_BASE}/reservations?page=1&page_size=50&sort=-booked_at`);
+                if (!response.ok) throw new Error('Ошибка загрузки бронирований');
+
+                const data = await response.json();
+                reservations = data.data || [];
+
+                renderReservations();
+            } catch (error) {
+                console.error('Error loading reservations:', error);
+                document.getElementById('reservationsList').innerHTML = `
+                    <div class="alert alert-error">
+                        Не удалось загрузить список бронирований
+                    </div>
+                `;
+            }
+        }
+
+        // Отображение списка бронирований
+        function renderReservations() {
+            const container = document.getElementById('reservationsList');
+
+            if (reservations.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>📭 У вас пока нет бронирований</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">Заполните форму слева, чтобы создать первое бронирование</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = reservations.map(reservation => `
+                <div class="reservation-item">
+                    <div class="reservation-header">
+                        <span class="reservation-title">${reservation.event?.title || 'Событие удалено'}</span>
+                        <span class="status-badge status-${reservation.status}">
+                            ${reservation.status === 'confirmed' ? '✓ Подтверждено' : '✗ Отменено'}
+                        </span>
+                    </div>
+                    <div class="reservation-detail">
+                        🎫 Количество: <strong>${reservation.quantity}</strong> билет(а)
+                    </div>
+                    <div class="reservation-detail">
+                        💰 Общая стоимость: <strong>${reservation.total_price_rub} ₽</strong>
+                    </div>
+                    <div class="reservation-detail">
+                        📅 Забронировано: ${formatDate(reservation.booked_at)}
+                    </div>
+                    ${reservation.event?.starts_at ? `
+                    <div class="reservation-detail">
+                        📅 Дата события: ${formatDate(reservation.event.starts_at)}
+                    </div>
+                    ` : ''}
+                    <div class="reservation-meta">
+                        ID: ${reservation.id}
+                    </div>
+                    ${reservation.status === 'confirmed' ? `
+                    <button class="btn-cancel" onclick="cancelReservation('${reservation.id}')" style="margin-top: 10px;">
+                        Отменить бронирование
+                    </button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Отмена бронирования
+        async function cancelReservation(reservationId) {
+            if (!confirm('Вы уверены, что хотите отменить это бронирование?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/reservations/${reservationId}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({})
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'Ошибка отмены бронирования');
+                }
+
+                showAlert('bookingAlert', 'Бронирование успешно отменено', 'success');
+                await loadReservations();
+                await loadEvents(); // Обновить доступность билетов
+
+            } catch (error) {
+                console.error('Cancel error:', error);
+                showAlert('bookingAlert', `Ошибка отмены: ${error.message}`, 'error');
+            }
+        }
+
+        // Вспомогательные функции
+        function formatDate(dateString) {
+            if (!dateString) return 'Не указано';
+            const date = new Date(dateString);
+            return date.toLocaleString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function showAlert(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+
+            // Автоудаление alert через 5 секунд
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
