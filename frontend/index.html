@@ -331,7 +331,7 @@
     </div>
 
     <script>
-        const API_BASE = 'http://localhost:8000/api/v1';
+        const API_BASE = '/api/v1';
         let events = [];
         let reservations = [];
         let selectedEvent = null;
@@ -489,7 +489,7 @@
                 const data = await response.json();
                 reservations = data.data || [];
 
-                renderReservations();
+                await renderReservations();
             } catch (error) {
                 console.error('Error loading reservations:', error);
                 document.getElementById('reservationsList').innerHTML = `
@@ -501,7 +501,7 @@
         }
 
         // Отображение списка бронирований
-        function renderReservations() {
+        async function renderReservations() {
             const container = document.getElementById('reservationsList');
 
             if (reservations.length === 0) {
@@ -514,38 +514,58 @@
                 return;
             }
 
-            container.innerHTML = reservations.map(reservation => `
-                <div class="reservation-item">
-                    <div class="reservation-header">
-                        <span class="reservation-title">${reservation.event?.title || 'Событие удалено'}</span>
-                        <span class="status-badge status-${reservation.status}">
-                            ${reservation.status === 'confirmed' ? '✓ Подтверждено' : '✗ Отменено'}
-                        </span>
+            // Загружаем детали событий для каждого бронирования
+            const eventCache = {};
+            for (const reservation of reservations) {
+                if (reservation.event_id && !eventCache[reservation.event_id]) {
+                    try {
+                        const response = await fetch(`${API_BASE}/events/${reservation.event_id}`);
+                        if (response.ok) {
+                            eventCache[reservation.event_id] = await response.json();
+                        }
+                    } catch (error) {
+                        console.error(`Error loading event ${reservation.event_id}:`, error);
+                    }
+                }
+            }
+
+            container.innerHTML = reservations.map(reservation => {
+                const event = eventCache[reservation.event_id] || reservation.event;
+                const eventTitle = event?.title || 'Событие не найдено';
+
+                return `
+                    <div class="reservation-item">
+                        <div class="reservation-header">
+                            <span class="reservation-title">${eventTitle}</span>
+                            <span class="status-badge status-${reservation.status}">
+                                ${reservation.status === 'confirmed' ? '✓ Подтверждено' : '✗ Отменено'}
+                            </span>
+                        </div>
+                        <div class="reservation-detail">
+                            🎫 Количество: <strong>${reservation.quantity}</strong> билет(а)
+                        </div>
+                        <div class="reservation-detail">
+                            💰 Общая стоимость: <strong>${reservation.total_price_rub} ₽</strong>
+                        </div>
+                        <div class="reservation-detail">
+                            📅 Забронировано: ${formatDate(reservation.booked_at)}
+                        </div>
+                        ${event?.starts_at ? `
+                        <div class="reservation-detail">
+                            📅 Дата события: ${formatDate(event.starts_at)}
+                        </div>
+                        ` : ''}
+                        <div class="reservation-meta">
+                            ID: ${reservation.id}
+                        </div>
+                        ${reservation.status === 'confirmed' ? `
+                        <button class="btn-cancel" onclick="cancelReservation('${reservation.id}')" style="margin-top: 10px;">
+                            Отменить бронирование
+                        </button>
+                        ` : ''}
                     </div>
-                    <div class="reservation-detail">
-                        🎫 Количество: <strong>${reservation.quantity}</strong> билет(а)
-                    </div>
-                    <div class="reservation-detail">
-                        💰 Общая стоимость: <strong>${reservation.total_price_rub} ₽</strong>
-                    </div>
-                    <div class="reservation-detail">
-                        📅 Забронировано: ${formatDate(reservation.booked_at)}
-                    </div>
-                    ${reservation.event?.starts_at ? `
-                    <div class="reservation-detail">
-                        📅 Дата события: ${formatDate(reservation.event.starts_at)}
-                    </div>
-                    ` : ''}
-                    <div class="reservation-meta">
-                        ID: ${reservation.id}
-                    </div>
-                    ${reservation.status === 'confirmed' ? `
-                    <button class="btn-cancel" onclick="cancelReservation('${reservation.id}')" style="margin-top: 10px;">
-                        Отменить бронирование
-                    </button>
-                    ` : ''}
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         // Отмена бронирования
